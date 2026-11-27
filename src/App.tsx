@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownUp, ArrowRight, BadgeCheck, Check, ChevronDown, Heart, Menu, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, TrendingUp, X } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, Cpu, Flame, Heart, Menu, Search, ShieldCheck, Star, Terminal, TrendingUp, X, Zap } from 'lucide-react'
 
 type Product = {
   id: number
@@ -47,7 +47,7 @@ const products: Product[] = [
     name: 'Drone Profissional GT8 4K Ultra HD',
     category: 'Eletrônicos',
     price: 0,
-    image: 'https://http2.mlstatic.com/D_NQ_NP_2X_652294-MLA116382175089_082026-F.webp',
+    image: 'https://mlstatic.com',
     tag: 'CÂMERA 4K',
     store: 'Mercado Livre',
     colors: 'Drone profissional GT8 com câmera 4K'
@@ -81,7 +81,7 @@ const products: Product[] = [
     category: 'Eletrônicos',
     price: 2592,
     oldPrice: 2881,
-    image: 'https://img.olx.com.br/images/57/570680580532231.webp',
+    image: 'https://olx.com.br',
     tag: 'BLACK FRIDAY',
     store: 'Mercado Livre',
     colors: 'Console PlayStation 4 Slim 1TB com dois controles'
@@ -89,132 +89,314 @@ const products: Product[] = [
 ]
 
 const productLinks: Record<number, string> = {
-  9: 'https://meli.la/1hbjCgP',
-  10: 'https://meli.la/2Jza2Ax',
-  11: 'https://meli.la/1T1wfZG',
-  12: 'https://meli.la/1MMe8pA',
-  13: 'https://meli.la/1WBmp1z',
-  14: 'https://meli.la/14TPTd4',
+  9: 'https://meli.la',
+  10: 'https://meli.la',
+  11: 'https://meli.la',
+  12: 'https://meli.la',
+  13: 'https://meli.la',
+  14: 'https://meli.la',
 }
 
 const categories = [
-  { name: 'Tudo', emoji: '✳' },
-  { name: 'Eletrônicos', emoji: '⌁' },
+  { name: 'Tudo', emoji: '◈' },
+  { name: 'Eletrônicos', emoji: '⚡' },
   { name: 'Casa & cozinha', emoji: '⌂' },
-  { name: 'Moda', emoji: '◌' },
-  { name: 'Beleza', emoji: '✿' },
-  { name: 'Esporte', emoji: '↗' },
+  { name: 'Moda', emoji: '❖' },
+  { name: 'Beleza', emoji: '✦' },
+  { name: 'Esporte', emoji: '▲' },
 ]
 
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const imageUrl = (id: string) => id.startsWith('http') ? id : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=85`
+const imageUrl = (id: string) => id.startsWith('http') ? id : `https://unsplash.com{id}?auto=format&fit=crop&w=700&q=85`
 
-function App() {
-  const [category, setCategory] = useState('Tudo')
-  const [query, setQuery] = useState('')
-  const [favorites, setFavorites] = useState<number[]>(() => {
-    try { return JSON.parse(localStorage.getItem('nexo-favorites') || '[]') as number[] } catch { return [] }
-  })
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [sort, setSort] = useState('Recomendados')
-  const [mobileMenu, setMobileMenu] = useState(false)
+const hudStyles = `
+  @import url('https://googleapis.com');
 
-  const toggleFavorite = (id: number) => {
-    setFavorites((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-      localStorage.setItem('nexo-favorites', JSON.stringify(next))
-      return next
-    })
+  :root {
+    --hud-bg: #05070e;
+    --hud-surface: #0b101d;
+    --hud-surface-2: #11182c;
+    --hud-cyan: #00f3ff;
+    --hud-magenta: #ff007a;
+    --hud-lime: #39ff14;
+    --hud-text: #f1f5f9;
+    --hud-muted: #94a3b8;
+    --hud-border: rgba(0, 243, 255, 0.25);
   }
 
-  const cycleSort = () => {
-    setSort((current) => {
-      const options = ['Recomendados', 'Menor preço', 'Maior desconto', 'Melhor avaliados']
-      const index = options.indexOf(current)
-      return options[(index + 1) % options.length]
-    })
+  * {
+    box-sizing: border-box;
   }
 
-  const filtered = useMemo(() => {
-    const result = products.filter((product) => {
-      const matchesCategory = category === 'Tudo' || product.category === category
-      const matchesQuery = `${product.name} ${product.category} ${product.store}`.toLowerCase().includes(query.toLowerCase())
-      return matchesCategory && matchesQuery && (!favoritesOnly || favorites.includes(product.id))
-    })
-    if (sort === 'Menor preço') result.sort((a, b) => (a.price || Number.POSITIVE_INFINITY) - (b.price || Number.POSITIVE_INFINITY))
-    if (sort === 'Maior desconto') result.sort((a, b) => ((b.oldPrice ?? b.price) - b.price) - ((a.oldPrice ?? a.price) - a.price))
-    if (sort === 'Melhor avaliados') result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-    return result
-  }, [category, query, sort, favorites, favoritesOnly])
+  body, html {
+    margin: 0;
+    padding: 0;
+    background-color: var(--hud-bg) !important;
+    color: var(--hud-text) !important;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
 
-  const scrollToDeals = () => document.getElementById('achados')?.scrollIntoView({ behavior: 'smooth' })
+  .site-shell {
+    min-height: 100vh;
+    background-color: var(--hud-bg);
+    background-image: 
+      radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 25%, rgba(255, 0, 122, 0.08) 0%, transparent 40%),
+      linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    color: var(--hud-text);
+    position: relative;
+  }
 
-  return (
-    <div className="site-shell">
-      <div className="announcement"><Sparkles size={14} /><span>Curadoria esperta. Compra mais leve.</span><span className="announcement-sep">·</span><span>Novos achados todos os dias</span></div>
-      <header className="header">
-        <a className="brand" href="#inicio" aria-label="Nexo, início"><span className="brand-mark">n<span>.</span></span><span className="brand-name">nexo</span></a>
-        <nav className={`main-nav ${mobileMenu ? 'nav-open' : ''}`} aria-label="Navegação principal">
-          <a className="nav-link active" href="#achados" onClick={() => setMobileMenu(false)}>Descobrir</a>
-          <a className="nav-link" href="#categorias" onClick={() => setMobileMenu(false)}>Categorias</a>
-          <button className={`nav-link favorites-nav ${favoritesOnly ? 'selected' : ''}`} onClick={() => { setFavoritesOnly(!favoritesOnly); scrollToDeals(); setMobileMenu(false) }}><Heart size={16} fill={favoritesOnly ? 'currentColor' : 'none'} /> {favoritesOnly ? 'Ver todos' : 'Meus favoritos'}<span>{favorites.length}</span></button>
-        </nav>
-        <div className="header-actions">
-          <button className="header-heart" aria-label="Ver favoritos" onClick={() => { setFavoritesOnly(!favoritesOnly); scrollToDeals() }}><Heart size={19} /><span>{favorites.length}</span></button>
-          <button className="mobile-toggle" aria-label="Abrir menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
-        </div>
-      </header>
+  .announcement {
+    background: linear-gradient(90deg, #070b14, #0f172a, #070b14);
+    border-bottom: 1px solid var(--hud-border);
+    color: var(--hud-cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.55rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+  }
 
-      <main id="inicio">
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> A internet tem muita coisa. A gente filtra.</div>
-            <h1>Seu próximo<br />bom achado <span>tá aqui<span className="title-dot">.</span></span></h1>
-            <p className="hero-description">Produtos que valem a pena, selecionados por gente de verdade. Sem caça ao tesouro — só boas escolhas.</p>
-            <div className="hero-actions"><button className="button-primary" onClick={scrollToDeals}>Explorar achados <ArrowRight size={17} /></button><div className="social-proof"><div className="avatar-stack"><span>J</span><span>M</span><span>A</span><span>+</span></div><div><strong>10 mil+</strong><small>pessoas economizando</small></div></div></div>
-            <div className="hero-footnote"><ShieldCheck size={15} /> Achados selecionados. Compra segura direto na loja.</div>
-          </div>
-          <div className="hero-art" aria-label="Seleção de produtos em destaque">
-            <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-            <div className="hero-photo"><img src={imageUrl('photo-1490312278390-ab64016e0aa9')} alt="Ambiente acolhedor com design contemporâneo" /><div className="photo-shade" /></div>
-            <div className="hero-sticker"><span>ACHADO<br />DA SEMANA</span><Sparkles size={18} /></div>
-            <div className="floating-card price-float"><span className="float-icon"><TrendingUp size={17} /></span><span><small>Tá valendo muito</small><strong>até 40% OFF</strong></span></div>
-            <div className="floating-card community-float"><span className="community-icon"><Heart size={17} fill="currentColor" /></span><span><small>A comunidade amou</small><strong>4.9 <Star size={12} fill="currentColor" /></strong></span></div>
-            <div className="hero-caption"><span className="caption-line" /><span>Pequenos achados, grandes favoritos.</span></div>
-          </div>
-          <div className="hero-decor decor-a">✳</div><div className="hero-decor decor-b">✦</div>
-        </section>
+  .announcement-sep {
+    color: var(--hud-magenta);
+    font-weight: bold;
+  }
 
-        <section className="trust-strip" aria-label="Por que comprar com a Nexo">
-          <div className="trust-item"><span className="trust-icon mint"><BadgeCheck size={19} /></span><span><strong>Curadoria de verdade</strong><small>Sem produto aleatório por aqui</small></span></div>
-          <span className="trust-divider" />
-          <div className="trust-item"><span className="trust-icon peach"><ArrowDownUp size={18} /></span><span><strong>Preço que faz sentido</strong><small>A gente compara pra você</small></span></div>
-          <span className="trust-divider" />
-          <div className="trust-item"><span className="trust-icon lavender"><ShieldCheck size={18} /></span><span><strong>Compra sem susto</strong><small>Você compra direto na loja</small></span></div>
-          <div className="trust-note"><span className="live-dot" /> atualizado hoje</div>
-        </section>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 5%;
+    background: rgba(5, 7, 14, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--hud-border);
+  }
 
-        <section className="catalog-section" id="achados">
-          <div className="section-heading"><div><div className="section-kicker">A gente garimpou pra você</div><h2>Achados que <span>valem o clique.</span></h2><p>Boas descobertas, preços honestos e muita qualidade — sem exagero.</p></div><button className="saved-button" onClick={() => setFavoritesOnly(!favoritesOnly)}><Heart size={16} fill={favoritesOnly ? 'currentColor' : 'none'} /> {favoritesOnly ? 'Ver todos' : 'Meus favoritos'}<span>{favorites.length}</span></button></div>
-          <div className="catalog-toolbar" id="categorias">
-            <div className="category-list" role="tablist" aria-label="Categorias de produtos">{categories.map((item) => <button key={item.name} role="tab" aria-selected={category === item.name} className={`category-chip ${category === item.name ? 'category-active' : ''}`} onClick={() => { setCategory(item.name); setFavoritesOnly(false) }}><span>{item.emoji}</span>{item.name}</button>)}</div>
-            <div className="toolbar-controls"><label className="search-box"><Search size={16} /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome ou loja" /></label><button className="sort-button" type="button" onClick={cycleSort}><SlidersHorizontal size={15} /> <span>{sort}</span> <ChevronDown size={14} /></button></div>
-          </div>
-          <div className="results-line"><span>{favoritesOnly ? 'SEUS FAVORITOS' : 'SELECIONADOS PRA VOCÊ'}</span><span>{filtered.length} {filtered.length === 1 ? 'achado' : 'achados'}</span></div>
-          {filtered.length > 0 ? <div className="product-grid">{filtered.map((product) => {
-            const discount = product.price > 0 && product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
-            const favorite = favorites.includes(product.id)
-            return <article className="product-card" key={product.id}><div className="product-image-wrap"><img className="product-image" src={imageUrl(product.image)} alt={product.colors} loading="lazy" />{product.tag && <span className="product-tag">{product.tag}</span>}<button className={`heart-button ${favorite ? 'heart-active' : ''}`} aria-label={favorite ? `Remover ${product.name} dos favoritos` : `Adicionar ${product.name} aos favoritos`} onClick={() => toggleFavorite(product.id)}><Heart size={17} fill={favorite ? 'currentColor' : 'none'} /></button>{discount > 0 && <span className="discount-badge">{discount}%</span>}</div><div className="product-info"><div className="product-meta"><span>{product.category}</span>{product.rating !== undefined && product.reviews !== undefined && <span className="rating"><Star size={12} fill="currentColor" /> {product.rating} <small>({product.reviews.toLocaleString('pt-BR')})</small></span>}</div><h3>{product.name}</h3>{product.oldPrice !== undefined && <div className="old-price">{money(product.oldPrice)}</div>}{product.price > 0 ? <div className="price-line"><strong>{money(product.price)}</strong><span>no Pix</span></div> : <div className="price-line"><strong>Confira o preço</strong><span>na loja</span></div>}<div className="product-bottom"><span className="store-name"><span className="store-dot" />{product.store}</span><a className="buy-button" href={productLinks[product.id]} target="_blank" rel="noreferrer" aria-label={`Ver ${product.name} na loja ${product.store}`}>Ver achado <ArrowRight size={14} /></a></div></div></article>
-          })}</div> : <div className="empty-state"><span className="empty-icon"><Search size={22} /></span><h3>Nenhum achado por aqui (ainda).</h3><p>Tente outra busca ou escolha uma categoria diferente.</p><button className="button-primary" onClick={() => { setQuery(''); setCategory('Tudo'); setFavoritesOnly(false) }}>Ver todos os achados <ArrowRight size={16} /></button></div>}
-          <div className="catalog-footer"><span><Check size={14} /> Preços e disponibilidade podem mudar na loja.</span><button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>De volta ao topo <ArrowRight size={14} /></button></div>
-        </section>
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    font-family: 'Chakra Petch', sans-serif;
+  }
 
-        <section className="newsletter"><div className="newsletter-spark">✳</div><div className="newsletter-copy"><span className="newsletter-label">Uma boa dica nunca é demais</span><h2>Achados bons de verdade.</h2><p>Compara inteligente, seleciona com cuidado e compra sem stress.</p></div></section>
-      </main>
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 243, 255, 0.1);
+    border: 1px solid var(--hud-cyan);
+    color: var(--hud-cyan);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 1.25rem;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+  }
 
-      <footer className="footer"><a className="brand footer-brand" href="#inicio"><span className="brand-mark">n<span>.</span></span><span className="brand-name">nexo</span></a><p>Boas descobertas, preços honestos e escolha certeira.</p><div className="affiliate-note"><ShoppingBag size={13} /> Alguns links podem gerar comissão pra gente — sem custo extra pra você.</div></footer>
-    </div>
-  )
-}
+  .brand-mark span {
+    color: var(--hud-magenta);
+  }
 
-export default App
+  .brand-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+  }
+
+  .main-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+  }
+
+  .nav-link {
+    color: var(--hud-muted);
+    text-decoration: none;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    transition: all 0.2s ease;
+  }
+
+  .nav-link:hover, .nav-link.active {
+    color: var(--hud-cyan);
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+  }
+
+  .favorites-nav {
+    border: 1px solid rgba(255, 0, 122, 0.4);
+    background: rgba(255, 0, 122, 0.08);
+    color: #fff;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+
+  .favorites-nav.selected, .favorites-nav:hover {
+    border-color: var(--hud-magenta);
+    background: rgba(255, 0, 122, 0.2);
+    box-shadow: 0 0 15px rgba(255, 0, 122, 0.35);
+    color: #fff;
+  }
+
+  .favorites-nav span {
+    background: var(--hud-magenta);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .header-heart, .mobile-toggle {
+    background: var(--hud-surface);
+    border: 1px solid var(--hud-border);
+    color: var(--hud-cyan);
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .mobile-toggle {
+    display: none;
+  }
+
+  .hero {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 3.5rem 5% 2.5rem;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--hud-cyan);
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    padding: 0.4rem 0.85rem;
+    margin-bottom: 1.25rem;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+
+  .eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--hud-lime);
+    box-shadow: 0 0 8px var(--hud-lime);
+    border-radius: 50%;
+  }
+
+  .hero h1 {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+    line-height: 1.05;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin: 0 0 1.25rem;
+    color: #fff;
+    letter-spacing: -0.01em;
+  }
+
+  .hero h1 span {
+    color: var(--hud-cyan);
+    text-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+  }
+
+  .title-dot {
+    color: var(--hud-magenta) !important;
+    text-shadow: 0 0 15px var(--hud-magenta) !important;
+  }
+
+  .hero-description {
+    color: var(--hud-muted);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    max-width: 520px;
+    margin-bottom: 2rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .button-primary {
+    background: linear-gradient(135deg, var(--hud-cyan), #00a8ff);
+    color: #030712;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border: none;
+    padding: 0.95rem 1.8rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .button-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 35px rgba(0, 243, 255, 0.75);
+  }
+
+  .social-proof {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .avatar-stack {
+    display: flex;
+  }
+
+  .avatar-stack span {
+    width: 30px;
