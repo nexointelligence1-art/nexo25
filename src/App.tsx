@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { ArrowDownUp, ArrowRight, BadgeCheck, Check, ChevronDown, Heart, Menu, Search, ShieldCheck, ShoppingBag, Sparkles, Star, TrendingUp, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowRight, BadgeCheck, ExternalLink, Menu, MessageCircle, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 
 type Product = {
   id: number
@@ -15,6 +15,7 @@ type Product = {
   colors: string
 }
 
+// Catálogo original preservado. Valores ficam nos dados existentes, mas não são exibidos na vitrine.
 const products: Product[] = [
   { id: 9, name: 'Samsung Galaxy A07', category: 'Eletrônicos', price: 674, oldPrice: 899, rating: 4.6, reviews: 1280, image: 'photo-1511707171634-5f897ff02aa9', tag: 'OFERTA', store: 'Mercado Livre', colors: 'Smartphone Samsung Galaxy A07' },
   { id: 10, name: 'Fone Bluetooth TWS Kaidi KD-771', category: 'Eletrônicos', price: 59, oldPrice: 99, rating: 4.5, reviews: 890, image: 'photo-1590658268037-6bf12165a8df', tag: 'ACHADO', store: 'Mercado Livre', colors: 'Fone Bluetooth TWS branco' },
@@ -24,6 +25,7 @@ const products: Product[] = [
   { id: 14, name: 'PlayStation 4 Slim 1TB + 2 controles e jogo', category: 'Eletrônicos', price: 2592, oldPrice: 2881, image: 'https://img.olx.com.br/images/57/570680580532231.webp', tag: 'BLACK FRIDAY', store: 'Mercado Livre', colors: 'Console PlayStation 4 Slim 1TB com dois controles' },
 ]
 
+// Links de afiliados existentes foram mantidos e continuam disponíveis em cada produto.
 const productLinks: Record<number, string> = {
   9: 'https://meli.la/1hbjCgP',
   10: 'https://meli.la/2Jza2Ax',
@@ -33,219 +35,112 @@ const productLinks: Record<number, string> = {
   14: 'https://meli.la/14TPTd4',
 }
 
-const categories = [
-  { name: 'Tudo', emoji: '✳' },
-  { name: 'Eletrônicos', emoji: '⌁' },
-  { name: 'Casa & cozinha', emoji: '⌂' },
-  { name: 'Moda', emoji: '◌' },
-  { name: 'Beleza', emoji: '✿' },
-  { name: 'Esporte', emoji: '↗' },
-]
-
-const sortOptions = ['Recomendados', 'Menor preço', 'Maior desconto', 'Melhor avaliados']
-
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const imageUrl = (id: string) => id.startsWith('http') ? id : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=85`
-const discountOf = (product: Product) => (product.price && product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0)
+const WHATSAPP_GROUP = 'https://chat.whatsapp.com/Jo7Yojbthzq3gLgWcaGsUY'
+const categories = ['Tudo', ...Array.from(new Set(products.map((product) => product.category)))]
+const imageUrl = (image: string) => image.startsWith('http') ? image : `https://images.unsplash.com/${image}?auto=format&fit=crop&w=800&q=85`
 
 function App() {
   const [category, setCategory] = useState('Tudo')
   const [query, setQuery] = useState('')
-  const [favorites, setFavorites] = useState<number[]>(() => {
-    try { return JSON.parse(localStorage.getItem('nexo-favorites') || '[]') as number[] } catch { return [] }
-  })
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [sort, setSort] = useState('Recomendados')
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [email, setEmail] = useState('')
-  const [subscribed, setSubscribed] = useState(false)
 
-  const toggleFavorite = (id: number) => {
-    setFavorites((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-      try { localStorage.setItem('nexo-favorites', JSON.stringify(next)) } catch { /* armazenamento indisponível */ }
-      return next
-    })
-  }
+  const filteredProducts = useMemo(() => products.filter((product) => {
+    const matchesCategory = category === 'Tudo' || product.category === category
+    const matchesQuery = `${product.name} ${product.category} ${product.store} ${product.colors}`.toLowerCase().includes(query.trim().toLowerCase())
+    return matchesCategory && matchesQuery
+  }), [category, query])
 
-  const filtered = useMemo(() => {
-    const result = products.filter((product) => {
-      const matchesCategory = category === 'Tudo' || product.category === category
-      const matchesQuery = `${product.name} ${product.category} ${product.store}`.toLowerCase().includes(query.toLowerCase())
-      return matchesCategory && matchesQuery && (!favoritesOnly || favorites.includes(product.id))
-    })
-    if (sort === 'Menor preço') result.sort((a, b) => (a.price || Number.POSITIVE_INFINITY) - (b.price || Number.POSITIVE_INFINITY))
-    if (sort === 'Maior desconto') result.sort((a, b) => ((b.oldPrice ?? b.price) - b.price) - ((a.oldPrice ?? a.price) - a.price))
-    if (sort === 'Melhor avaliados') result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-    return result
-  }, [category, query, sort, favorites, favoritesOnly])
-
-  const scrollToDeals = () => document.getElementById('achados')?.scrollIntoView({ behavior: 'smooth' })
-  const resetFilters = () => { setCategory('Tudo'); setQuery(''); setFavoritesOnly(false); setSort('Recomendados') }
-
-  const subscribe = (event: FormEvent) => {
-    event.preventDefault()
-    if (email.includes('@')) setSubscribed(true)
-  }
+  const scrollToProducts = () => document.getElementById('produtos')?.scrollIntoView({ behavior: 'smooth' })
 
   return (
-    <div className="site-shell">
-      <div className="announcement"><Sparkles size={14} /><span>Curadoria esperta. Compra mais leve.</span><span className="announcement-sep">·</span><span>Novos achados todos os dias</span></div>
+    <div className="site-shell" id="inicio">
+      <div className="announcement"><Sparkles size={14} aria-hidden="true" /><span>NEXO apresenta <strong>VALTRO</strong></span><span className="announcement-divider">·</span><span>Ofertas e achados selecionados</span></div>
       <header className="header">
-        <a className="brand" href="#inicio" aria-label="Nexo, início"><span className="brand-mark">n<span>.</span></span><span className="brand-name">nexo</span></a>
+        <a className="brand" href="#inicio" aria-label="NEXO apresenta VALTRO, início">
+          <span className="brand-symbol">N<span>.</span></span><span className="brand-copy"><strong>NEXO</strong><small>apresenta <b>VALTRO</b></small></span>
+        </a>
+        <button className="mobile-toggle" aria-label={mobileMenu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={22} /> : <Menu size={22} />}</button>
         <nav className={`main-nav ${mobileMenu ? 'nav-open' : ''}`} aria-label="Navegação principal">
-          <a className="nav-link active" href="#achados" onClick={() => setMobileMenu(false)}>Descobrir</a>
-          <a className="nav-link" href="#categorias" onClick={() => setMobileMenu(false)}>Categorias</a>
-          <button className={`nav-link favorites-nav ${favoritesOnly ? 'selected' : ''}`} onClick={() => { setFavoritesOnly(!favoritesOnly); scrollToDeals(); setMobileMenu(false) }}><Heart size={16} fill={favoritesOnly ? 'currentColor' : 'none'} /> {favoritesOnly ? 'Ver todos' : 'Meus favoritos'}<span className="favorite-count">{favorites.length}</span></button>
+          <a href="#inicio" onClick={() => setMobileMenu(false)}>Início</a>
+          <a href="#produtos" onClick={() => setMobileMenu(false)}>Produtos</a>
+          <a href="#comunidade" onClick={() => setMobileMenu(false)}>Como funciona</a>
+          <a className="nav-cta" href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> Entrar no grupo</a>
         </nav>
-        <div className="header-actions">
-          <button className="header-heart" aria-label="Ver favoritos" onClick={() => { setFavoritesOnly(!favoritesOnly); scrollToDeals() }}><Heart size={19} /><span>{favorites.length}</span></button>
-          <button className="mobile-toggle" aria-label="Abrir menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
-        </div>
       </header>
 
-      <main id="inicio">
-        <section className="hero">
+      <main>
+        <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> A internet tem muita coisa. A gente filtra.</div>
-            <h1>Seu próximo<br />bom achado <span>tá aqui<span className="title-dot">.</span></span></h1>
-            <p className="hero-description">Produtos que valem a pena, selecionados por gente de verdade. Sem caça ao tesouro — só boas escolhas.</p>
-            <div className="hero-actions"><button className="button-primary" onClick={scrollToDeals}>Explorar achados <ArrowRight size={17} /></button><div className="social-proof"><div className="avatar-stack"><span>J</span><span>M</span><span>A</span><span>+</span></div><div><strong>10 mil+</strong><small>pessoas economizando</small></div></div></div>
-            <div className="hero-footnote"><ShieldCheck size={15} /> Achados selecionados. Compra segura direto na loja.</div>
-          </div>
-          <div className="hero-art" aria-label="Seleção de produtos em destaque">
-            <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-            <div className="hero-photo"><img src={imageUrl('photo-1490312278390-ab64016e0aa9')} alt="Ambiente acolhedor com design contemporâneo" /><div className="photo-shade" /></div>
-            <div className="hero-sticker"><span>ACHADO<br />DA SEMANA</span><Sparkles size={18} /></div>
-            <div className="floating-card price-float"><span className="float-icon"><TrendingUp size={17} /></span><span><small>Tá valendo muito</small><strong>até 40% OFF</strong></span></div>
-            <div className="floating-card community-float"><span className="community-icon"><Heart size={16} /></span><span><small>Favorito da galera</small><strong>4,6 <Star size={12} fill="currentColor" /></strong></span></div>
-            <div className="hero-caption"><span className="caption-line" />Seleção do dia</div>
-            <span className="hero-decor decor-a">✦</span><span className="hero-decor decor-b">✺</span>
-          </div>
-        </section>
-
-        <section className="trust-strip" aria-label="Por que confiar">
-          <div className="trust-item"><span className="trust-icon mint"><BadgeCheck size={18} /></span><span><strong>Curadoria real</strong><small>Gente escolhendo, não robô</small></span></div>
-          <span className="trust-divider" />
-          <div className="trust-item"><span className="trust-icon peach"><ShoppingBag size={18} /></span><span><strong>Compra na loja</strong><small>Você paga direto no site oficial</small></span></div>
-          <span className="trust-divider" />
-          <div className="trust-item"><span className="trust-icon lavender"><ShieldCheck size={18} /></span><span><strong>Sem pegadinha</strong><small>Preço e link sempre à vista</small></span></div>
-          <div className="trust-note"><span className="live-dot" /> Atualizado hoje</div>
-        </section>
-
-        <section className="catalog-section" id="achados">
-          <div className="section-heading">
-            <div>
-              <span className="section-kicker">Achados do dia</span>
-              <h2>O que vale a pena <span>agora</span></h2>
-              <p>Ofertas conferidas, com desconto calculado e link direto.</p>
+            <div className="eyebrow"><span className="eyebrow-mark"><Sparkles size={13} /></span> NEXO apresenta VALTRO</div>
+            <h1 id="hero-title">Boas escolhas.<br /><span>Ofertas no seu radar.</span></h1>
+            <p className="hero-description">A VALTRO reúne produtos selecionados para você descobrir. Entre no grupo oficial NEXO para consultar preços, condições e novidades.</p>
+            <div className="hero-actions">
+              <a className="button-primary" href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> ENTRAR NO GRUPO <ArrowRight size={17} /></a>
+              <button className="button-secondary" onClick={scrollToProducts}>Explorar produtos <ArrowRight size={16} /></button>
             </div>
-            <button className={`saved-button ${favoritesOnly ? 'saved-active' : ''}`} onClick={() => setFavoritesOnly(!favoritesOnly)}>
-              <Heart size={15} fill={favoritesOnly ? 'currentColor' : 'none'} /> {favoritesOnly ? 'Ver todos' : 'Salvos'}<span>{favorites.length}</span>
-            </button>
+            <div className="hero-note"><ShieldCheck size={16} /> Produtos e links preservados do catálogo NEXO</div>
           </div>
+          <div className="hero-visual" aria-label="Produtos selecionados pela VALTRO">
+            <div className="visual-glow" />
+            <div className="visual-label"><span className="pulse-dot" /> VITRINE NEXO</div>
+            <div className="visual-product visual-product-main"><img src={imageUrl(products[0].image)} alt={products[0].colors} /><span className="visual-product-caption">TECNOLOGIA SELECIONADA</span></div>
+            <div className="visual-product visual-product-small"><img src={imageUrl(products[1].image)} alt={products[1].colors} /></div>
+            <div className="visual-orbit orbit-a" /><div className="visual-orbit orbit-b" />
+            <div className="visual-stamp"><Sparkles size={16} /><span>ACHADOS<br />NEXO</span></div>
+            <div className="visual-index">01 <span>/</span> 06</div>
+          </div>
+        </section>
 
+        <section className="value-strip" aria-label="Sobre a vitrine">
+          <div className="value-item"><span className="value-icon"><BadgeCheck size={19} /></span><span><strong>Seleção NEXO</strong><small>Produtos já cadastrados na vitrine</small></span></div>
+          <div className="value-item"><span className="value-icon"><MessageCircle size={19} /></span><span><strong>Preço no grupo</strong><small>Consulte condições atualizadas no WhatsApp</small></span></div>
+          <div className="value-item"><span className="value-icon"><ShieldCheck size={19} /></span><span><strong>Compra consciente</strong><small>Você decide onde e quando comprar</small></span></div>
+        </section>
+
+        <section className="catalog-section" id="produtos" aria-labelledby="catalog-title">
+          <div className="section-heading">
+            <div><span className="section-kicker">VITRINE VALTRO</span><h2 id="catalog-title">Produtos em <span>destaque</span></h2><p>Veja os produtos disponíveis e consulte ofertas no grupo oficial.</p></div>
+            <a className="catalog-cta" href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> Ver ofertas no grupo</a>
+          </div>
           <div className="catalog-toolbar">
-            <div className="category-list" id="categorias" role="tablist" aria-label="Categorias">
-              {categories.map((item) => (
-                <button key={item.name} className={`category-chip ${category === item.name ? 'category-active' : ''}`} onClick={() => setCategory(item.name)}>
-                  <span aria-hidden="true">{item.emoji}</span>{item.name}
-                </button>
+            <div className="category-list" role="group" aria-label="Filtrar por categoria">
+              {categories.map((item) => <button key={item} className={`category-chip ${category === item ? 'category-active' : ''}`} onClick={() => setCategory(item)} aria-pressed={category === item}>{item === 'Tudo' && <span aria-hidden="true">✳</span>}{item}</button>)}
+            </div>
+            <label className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto" aria-label="Buscar produto" />{query && <button type="button" aria-label="Limpar busca" onClick={() => setQuery('')}><X size={14} /></button>}</label>
+          </div>
+          <div className="results-line"><span>{filteredProducts.length} {filteredProducts.length === 1 ? 'PRODUTO' : 'PRODUTOS'}</span><span>Preços e condições no grupo oficial</span></div>
+          {filteredProducts.length === 0 ? <div className="empty-state"><Search size={23} /><h3>Nenhum produto encontrado</h3><p>Tente buscar por outro termo ou escolha outra categoria.</p><button className="button-primary" onClick={() => { setQuery(''); setCategory('Tudo') }}>Limpar filtros</button></div> : (
+            <div className="product-grid">
+              {filteredProducts.map((product) => (
+                <article className="product-card" key={product.id}>
+                  <div className="product-image-wrap"><img className="product-image" src={imageUrl(product.image)} alt={product.colors} loading="lazy" decoding="async" referrerPolicy="no-referrer" />{product.tag && <span className="product-tag">{product.tag}</span>}</div>
+                  <div className="product-info">
+                    <div className="product-meta"><span>{product.category}</span>{product.rating && <span className="rating" aria-label={`Avaliação ${product.rating} de 5`}>★ {product.rating.toFixed(1)}{product.reviews ? <small> ({product.reviews.toLocaleString('pt-BR')})</small> : null}</span>}</div>
+                    <h3>{product.name}</h3>
+                    <p className="product-description">{product.colors}</p>
+                    <div className="product-bottom"><span className="store-name"><span className="store-dot" />{product.store}</span><a className="affiliate-link" href={productLinks[product.id]} target="_blank" rel="noopener noreferrer sponsored" aria-label={`Ver ${product.name} na loja`}>Ver na loja <ExternalLink size={13} /></a></div>
+                    <a className="product-whatsapp" href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> Consultar no grupo <ArrowRight size={14} /></a>
+                  </div>
+                </article>
               ))}
             </div>
-            <div className="toolbar-controls">
-              <label className="search-box">
-                <Search size={15} />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto" aria-label="Buscar produto" />
-                {query && <button type="button" aria-label="Limpar busca" onClick={() => setQuery('')}><X size={14} /></button>}
-              </label>
-              <label className="sort-box">
-                <ArrowDownUp size={14} />
-                <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Ordenar produtos">
-                  {sortOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                </select>
-                <ChevronDown size={14} />
-              </label>
-            </div>
-          </div>
-
-          <div className="results-line"><span>{filtered.length} {filtered.length === 1 ? 'ACHADO' : 'ACHADOS'}</span><span>Ordem: {sort}</span></div>
-
-          {filtered.length === 0 ? (
-            <div className="empty-state">
-              <span className="empty-icon"><Search size={20} /></span>
-              <h3>Nada por aqui ainda</h3>
-              <p>Tente outra busca ou categoria.</p>
-              <button className="button-primary" onClick={resetFilters}>Limpar filtros</button>
-            </div>
-          ) : (
-            <div className="product-grid">
-              {filtered.map((product) => {
-                const discount = discountOf(product)
-                const liked = favorites.includes(product.id)
-                return (
-                  <article className="product-card" key={product.id}>
-                    <div className="product-image-wrap">
-                      <img className="product-image" src={imageUrl(product.image)} alt={product.colors} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                      {product.tag && <span className="product-tag">{product.tag}</span>}
-                      <button className={`heart-button ${liked ? 'heart-active' : ''}`} onClick={() => toggleFavorite(product.id)} aria-pressed={liked} aria-label={liked ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}>
-                        <Heart size={15} fill={liked ? 'currentColor' : 'none'} />
-                      </button>
-                      {discount > 0 && <span className="discount-badge">-{discount}%</span>}
-                    </div>
-                    <div className="product-info">
-                      <div className="product-meta">
-                        <span>{product.category}</span>
-                        {product.rating && <span className="rating"><Star size={11} fill="currentColor" /> {product.rating.toFixed(1)}{product.reviews ? <small>({product.reviews.toLocaleString('pt-BR')})</small> : null}</span>}
-                      </div>
-                      <h3 title={product.name}>{product.name}</h3>
-                      {product.oldPrice && <div className="old-price">{money(product.oldPrice)}</div>}
-                      <div className="price-line">
-                        {product.price ? <><strong>{money(product.price)}</strong><span>à vista</span></> : <strong>Ver preço na loja</strong>}
-                      </div>
-                      {product.price > 0 && <div className="installments">ou 10x de {money(product.price / 10)}</div>}
-                      <div className="product-bottom">
-                        <span className="store-name"><span className="store-dot" />{product.store}</span>
-                        <a className="buy-button" href={productLinks[product.id]} target="_blank" rel="noopener noreferrer sponsored">Ver oferta <ArrowRight size={13} /></a>
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
           )}
-
-          <div className="catalog-footer">
-            <span><Check size={14} /> Preços e links conferidos hoje</span>
-            <button onClick={() => document.getElementById('inicio')?.scrollIntoView({ behavior: 'smooth' })}>Voltar ao topo <ArrowRight size={13} /></button>
-          </div>
+          <div className="catalog-footnote"><ShieldCheck size={15} /> A vitrine não exibe preços. Consulte valores e condições diretamente no grupo oficial.</div>
         </section>
 
-        <section className="newsletter">
-          <span className="newsletter-spark" aria-hidden="true">✦</span>
-          <div className="newsletter-copy">
-            <span className="newsletter-label">Newsletter</span>
-            <h2>Os melhores achados,<br />direto no seu e-mail.</h2>
-            <p>Uma seleção curta, sem spam. Cancele quando quiser.</p>
-          </div>
-          <form className="newsletter-form" onSubmit={subscribe}>
-            <label htmlFor="newsletter-email">Seu melhor e-mail</label>
-            <div className="email-field">
-              <input id="newsletter-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="voce@email.com" />
-              <button type="submit" aria-label="Quero receber">{subscribed ? <Check size={16} /> : <ArrowRight size={16} />}</button>
-            </div>
-            <small>{subscribed ? 'Pronto! Você está na lista.' : 'Sem spam. Só o que vale a pena.'}</small>
-          </form>
-          <div className="newsletter-decoration" aria-hidden="true">n<span>.</span></div>
+        <section className="community-section" id="comunidade">
+          <div className="community-orb" aria-hidden="true" />
+          <div className="community-content"><span className="section-kicker">A COMUNIDADE NEXO</span><h2>As ofertas acontecem<br />no <span>grupo oficial.</span></h2><p>Entre no WhatsApp para consultar preços e condições, acompanhar novidades e encontrar os links compartilhados pela comunidade.</p><a className="button-primary" href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> ENTRAR NO GRUPO <ArrowRight size={17} /></a><small>Você será direcionado ao grupo oficial NEXO no WhatsApp.</small></div>
+          <div className="community-card"><span className="community-card-icon"><MessageCircle size={23} /></span><strong>NEXO <span>×</span> VALTRO</strong><p>Descobertas, ofertas e novidades em um só lugar.</p><div className="community-card-line"><span /><span /><span /></div></div>
         </section>
       </main>
 
       <footer className="footer">
-        <a className="brand footer-brand" href="#inicio" aria-label="Nexo, início"><span className="brand-mark">n<span>.</span></span><span className="brand-name">nexo</span></a>
-        <p>Curadoria esperta. Compra mais leve.</p>
-        <div className="footer-right"><a className="nav-link" href="#achados">Descobrir</a><a className="nav-link" href="#categorias">Categorias</a><span className="footer-copyright">© 2026 Nexo</span></div>
+        <a className="brand footer-brand" href="#inicio" aria-label="NEXO apresenta VALTRO, início"><span className="brand-symbol">N<span>.</span></span><span className="brand-copy"><strong>NEXO</strong><small>apresenta <b>VALTRO</b></small></span></a>
+        <p><strong>VALTRO</strong> é uma ferramenta de vendas e divulgação de ofertas do ecossistema NEXO.</p>
+        <div className="footer-links"><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#comunidade">Como funciona</a><a href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer">Grupo WhatsApp <ExternalLink size={12} /></a></div>
+        <div className="footer-bottom"><span>© {new Date().getFullYear()} NEXO. Todos os direitos reservados.</span><span>Preços e condições são divulgados no grupo oficial.</span></div>
       </footer>
-      <div className="affiliate-note"><ShieldCheck size={12} /> Alguns links podem gerar comissão, sem custo extra para você.</div>
     </div>
   )
 }
